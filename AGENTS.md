@@ -19,4 +19,20 @@ Keep the package graph acyclic and put behavior with its owner. Keep `main` mini
 
 - Preserve subcommands, flags, defaults, stdout/stderr behavior, exit status, YAML shape, generated systemd directives, and filesystem paths unless explicitly requested otherwise.
 - Add focused tests for externally visible behavior and important error paths.
-- Run `gofmt`, `go test ./...`, `go vet ./...`, and `go build ./cmd/smdctl` after relevant changes.
+- Before pushing, run the checks locally on Linux with Go from `go.mod` and a C compiler for the race detector. Stop on any failure:
+
+  ```sh
+  test -z "$(gofmt -l $(git ls-files '*.go'))" && go vet ./... &&
+    go test ./... && go test -race ./... && make build
+  ```
+
+## Local releases
+
+Use GoReleaser v2 in a full clone with tags. Rehearse without credentials or publishing:
+
+```sh
+goreleaser check && goreleaser release --snapshot --clean --skip=publish &&
+  (cd dist && sha256sum -c checksums.txt)
+```
+
+A tag push alone does not publish. Only for an explicitly approved release, check out the clean, pushed `vX.Y.Z` tag, repeat the checks, then run `goreleaser release --clean` with a scoped `GITHUB_TOKEN` (contents: write). Verify the GitHub release has both Linux archives (amd64 and arm64), `checksums.txt` and `smdctl-installer.sh`. The installer checks SHA-256; no signing step is configured.
